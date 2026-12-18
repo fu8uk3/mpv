@@ -37,20 +37,9 @@ concurrency:
 
 jobs:
   macos:
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: "macos-14-intel"
-            target-os: "macos-14-intel"
+    runs-on: macos-14-intel
     steps:
       - uses: actions/checkout@v7
-
-      - name: Change Xcode version
-        if: ${{ matrix.xcode != '' }}
-        run: |
-          sudo xcode-select -s /Applications/${{ matrix.xcode }}.app
 
       - name: Get Cache Config
         id: cache_config
@@ -64,21 +53,12 @@ jobs:
           path: |
             ${{ steps.cache_config.outputs.prefix }}/Cellar/libplacebo
             ${{ steps.cache_config.outputs.prefix }}/Cellar/ffmpeg-full
-          key: ${{ matrix.os }}-${{ steps.cache_config.outputs.timestamp }}
-          restore-keys: ${{ matrix.os }}-
+          key: macos-14-intel-${{ steps.cache_config.outputs.timestamp }}
+          restore-keys: macos-14-intel-
 
       - name: Install dependencies
         run: |
-          if [[ -n "${{ matrix.homebrew }}" ]]; then
-            export HOMEBREW_NO_AUTO_UPDATE=1
-            export HOMEBREW_NO_INSTALL_FROM_API=1
-            CORE_REPO="$(brew --repo homebrew/core)"
-            git clone --depth=1 --no-checkout --filter=blob:none https://github.com/Homebrew/homebrew-core.git "$CORE_REPO"
-            git -C "$CORE_REPO" fetch --depth=1 origin ${{ matrix.homebrew }}
-            git -C "$CORE_REPO" checkout --force ${{ matrix.homebrew }}
-          else
-            brew update
-          fi
+          brew update
           if brew list ffmpeg &> /dev/null; then brew unlink ffmpeg; fi
           if brew list openssl@1.1 &> /dev/null; then brew rm openssl@1.1; fi
           brew install -q autoconf automake curl pkgconf libtool python freetype fribidi little-cms2 \
@@ -98,13 +78,10 @@ jobs:
           ./ci/build-macos.sh
           cat build-details.md >> "$GITHUB_STEP_SUMMARY"
         env:
-          TRAVIS_OS_NAME: "${{ matrix.os }}"
-          SWIFT_FLAGS: "${{ matrix.swift }}"
-          MACOSX_DEPLOYMENT_TARGET: "${{ matrix.target }}"
-          MACOS_TARGET_OS: "${{ matrix.target-os }}"
+          TRAVIS_OS_NAME: macos-14-intel
+          MACOS_TARGET_OS: macos-14-intel
 
       - name: Create App Bundle
-        if: ${{ matrix.target-os != 'test' }}
         run: |
           meson compile -C build macos-bundle
           tar -czvf mpv.tar.gz -C build mpv.app
@@ -130,10 +107,9 @@ jobs:
           VERSION_FILE=$(find . -path "*/common/version.h" -type f | head -n 1)
           VER=$(grep VERSION "$VERSION_FILE" | cut -d'"' -f2)
           PR=${{ github.event.pull_request.number && format('-pr{0}', github.event.pull_request.number) || '' }}
-          echo "name=mpv-$VER$PR-${{ github.run_id }}-${{matrix.target-os}}" >> "$GITHUB_OUTPUT"
+          echo "name=mpv-$VER$PR-${{ github.run_id }}-macos-14-intel" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@v7
-        if: ${{ matrix.target-os != 'test' }}
         with:
           name: ${{ steps.artifact.outputs.name }}
           path: |
@@ -147,7 +123,7 @@ jobs:
           path: |
             ${{ steps.cache_config.outputs.prefix }}/Cellar/libplacebo
             ${{ steps.cache_config.outputs.prefix }}/Cellar/ffmpeg-full
-          key: ${{ matrix.os }}-${{ steps.cache_config.outputs.timestamp }}
+          key: macos-14-intel-${{ steps.cache_config.outputs.timestamp }}
 
   publish:
     name: Publish release
