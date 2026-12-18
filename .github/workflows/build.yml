@@ -353,9 +353,8 @@ jobs:
         include:
           - os: "macos-15"
             target-os: "macos-15-arm"
-          - os: "macos-15-intel"
-            target-os: "macos-15-intel"
-            homebrew: "c61691019dd137cdf413c17de3f10217a61608a9"
+          - os: "macos-14-intel"
+            target-os: "macos-14-intel"
           - os: "macos-26"
             target-os: "macos-26-arm"
           - os: "macos-26-intel"
